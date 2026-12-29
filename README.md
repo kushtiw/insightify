@@ -25,6 +25,7 @@ Spotify analytics dashboard. Log in with your Spotify account to see your top tr
 ```
 insightify/
 ├── app.py                  # Flask server: login and API routes
+├── serve.py                # production server with the hourly logger
 ├── log_plays.py            # saves recent plays for every user, run it hourly
 ├── src/
 │   ├── auth.py             # Spotify login and per-user clients
@@ -100,6 +101,15 @@ python log_plays.py
 ```
 
 Spotify only returns the last 50 plays, so run this about once an hour. Opening the dashboard also saves your latest plays.
+
+## Hosting it
+
+`serve.py` runs everything in one process: the built frontend, the API and the hourly play logger. The `Dockerfile` builds and runs it on any host that supports Docker. The host needs:
+
+- **Storage that survives restarts**, with `DATA_DIR` set to its path. Without it, logins and history are lost on every deploy.
+- **One running copy only**, because the database is a single SQLite file.
+- **HTTPS**, with `SPOTIFY_REDIRECT_URI` set to `https://your-address/api/auth/callback`. Add the same address in your Spotify app's settings.
+- `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `FLASK_SECRET_KEY`, set as environment variables on the host.
 
 ## Notes
 

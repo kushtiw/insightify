@@ -3,6 +3,7 @@ import secrets
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import requests
 from flask import Flask, jsonify, redirect, request, send_from_directory, session
@@ -32,6 +33,14 @@ def current_user_id() -> str:
     if not user_id:
         raise LoginRequired('Log in with Spotify to continue.')
     return user_id
+
+
+def requested_timezone():
+    """The browser's time zone (e.g. ?tz=America/New_York), or UTC if missing or unknown."""
+    try:
+        return ZoneInfo(request.args.get('tz', 'UTC'))
+    except (KeyError, ValueError, OSError):
+        return timezone.utc
 
 
 def current_client():
@@ -96,6 +105,15 @@ def auth_logout():
     return '', 204
 
 
+@app.route('/api/account/delete', methods=['POST'])
+def account_delete():
+    user_id = current_user_id()
+    with closing(db.get_connection()) as conn:
+        db.delete_user(conn, user_id)
+    session.clear()
+    return '', 204
+
+
 # Data for the logged-in user
 
 @app.route('/api/me')
@@ -146,7 +164,7 @@ def api_analytics():
         db.insert_plays(conn, user_id, recent)
         plays = db.load_plays(conn, user_id, since=since)
 
-    result = compute_analytics(plays)
+    result = compute_analytics(plays, requested_timezone())
     result['range'] = range_key
     return jsonify(result)
 

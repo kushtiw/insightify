@@ -26,11 +26,11 @@ def main() -> int:
             # One person's expired login shouldn't stop everyone else's logging.
             try:
                 items = get_recently_played(get_client(user_id), limit=50)
+                added = db.insert_plays(conn, user_id, items)
             except Exception as error:
                 failed += 1
                 print(f"{name}: failed ({error})", file=sys.stderr)
                 continue
-            added = db.insert_plays(conn, user_id, items)
             total = db.count_plays(conn, user_id)
             print(f"{name}: added {added} new plays ({len(items)} fetched, {total:,} total)")
     return 1 if failed else 0

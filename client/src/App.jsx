@@ -24,6 +24,16 @@ export default function App() {
     if (r?.ok) { setUser(null); setStatus('out') }
   }
 
+  async function deleteData() {
+    const sure = window.confirm(
+      'Delete your Insightify account and all your saved listening history? This can’t be undone. Your Spotify account isn’t affected.',
+    )
+    if (!sure) return
+    const r = await fetch('/api/account/delete', { method: 'POST' }).catch(() => null)
+    if (r?.ok || r?.status === 401) { setUser(null); setStatus('out') }
+    else window.alert('Your data couldn’t be deleted. Please try again.')
+  }
+
   if (status === 'loading') return <p className="page-message">Loading…</p>
   if (status === 'error') {
     return (
@@ -52,6 +62,10 @@ export default function App() {
       <main>
         <Dashboard />
       </main>
+      <footer>
+        <p>Insightify saves your plays every hour to build your history, even while you’re logged out.</p>
+        <button className="link-button" onClick={deleteData}>Delete my data</button>
+      </footer>
     </>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchJSON } from '../api'
+import { analyticsURL, fetchJSON } from '../api'
 import NowPlaying from './NowPlaying'
 import StatCards from './StatCards'
 import TopTracks from './TopTracks'
@@ -15,7 +15,7 @@ export default function Dashboard() {
   useEffect(() => {
     Promise.all([
       fetchJSON('/api/recently-played'),
-      fetchJSON('/api/analytics'),
+      fetchJSON(analyticsURL('all')),
       fetchJSON('/api/top-tracks?time_range=medium_term'),
       fetchJSON('/api/top-artists?time_range=medium_term'),
     ]).then(([r, analytics, topTracks, topArtists]) => {

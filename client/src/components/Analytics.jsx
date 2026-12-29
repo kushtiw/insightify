@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fetchJSON } from '../api'
+import { analyticsURL, fetchJSON } from '../api'
 import {
   Chart as ChartJS,
   CategoryScale, LinearScale, BarElement,
@@ -75,7 +75,7 @@ export default function Analytics({ initial }) {
     setRange(r)
     setLoadingRange(r)
     try {
-      const json = await fetchJSON(`/api/analytics?range=${r}`)
+      const json = await fetchJSON(analyticsURL(r))
       setResults(prev => ({ ...prev, [r]: json }))
     } catch (err) {
       console.error(err)

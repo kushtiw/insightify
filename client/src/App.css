@@ -56,6 +56,11 @@ main.login { min-height: 100vh; max-width: 460px; display: flex; flex-direction:
 
 main { max-width: 1200px; margin: 0 auto; padding: 48px 32px 96px; }
 
+footer { max-width: 1200px; margin: 0 auto; padding: 24px 32px 48px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 12px; line-height: 1.6; color: var(--muted); }
+.link-button { background: none; border: none; font: inherit; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.link-button:hover { color: var(--text); }
+.link-button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+
 /* Now Playing */
 .now-playing {
   display: flex; align-items: center; gap: 14px;

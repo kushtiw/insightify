@@ -1,14 +1,16 @@
+from datetime import timezone, tzinfo
+
 import pandas as pd
-from dateutil.tz import tzlocal
 
 DAY_ORDER = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
 
-def compute_analytics(plays: list[dict]) -> dict:
+def compute_analytics(plays: list[dict], tz: tzinfo = timezone.utc) -> dict:
     """Process stored plays into chart-ready aggregations.
 
     Args:
         plays: Rows from db.load_plays() (played_at, artist_name, duration_ms).
+        tz: The listener's time zone, used for hour of day and day of week.
 
     Returns:
         Dict with hourly, daily and top_artists counts plus a summary of the period.
@@ -22,9 +24,9 @@ def compute_analytics(plays: list[dict]) -> dict:
         }
 
     df = pd.DataFrame(plays)
-    # Spotify timestamps are UTC; convert to this machine's local time (DST-aware)
+    # Spotify timestamps are UTC; convert to the listener's local time (DST-aware)
     # so "hour of day" and "day of week" match when you actually listened.
-    df['played_at'] = pd.to_datetime(df['played_at'], utc=True, format='ISO8601').dt.tz_convert(tzlocal())
+    df['played_at'] = pd.to_datetime(df['played_at'], utc=True, format='ISO8601').dt.tz_convert(tz)
     df['artist_name'] = df['artist_name'].fillna('Unknown')
 
     hourly = df.groupby(df['played_at'].dt.hour).size()

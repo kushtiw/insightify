@@ -1,10 +1,13 @@
 import json
+import os
 import sqlite3
 from pathlib import Path
 
 # Resolved from this file's location so the app and scripts share one database
-# no matter which directory they are launched from.
-DB_PATH = Path(__file__).resolve().parent.parent / "data" / "plays.db"
+# no matter which directory they are launched from. When hosted, set DATA_DIR to
+# storage that survives restarts.
+DATA_DIR = Path(os.environ.get("DATA_DIR") or Path(__file__).resolve().parent.parent / "data")
+DB_PATH = DATA_DIR / "plays.db"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -30,6 +33,9 @@ def get_connection(db_path: Path | None = None) -> sqlite3.Connection:
     db_path = Path(db_path or DB_PATH)
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path)
+    # Refuse plays for unknown users, so logging can't bring back someone's data
+    # just after they delete it.
+    conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
     columns = {row[1] for row in conn.execute("PRAGMA table_info(plays)")}
     if "user_id" not in columns:
@@ -70,6 +76,13 @@ def update_token(conn: sqlite3.Connection, user_id: str, token_info: dict) -> No
             "UPDATE users SET token_info = ? WHERE user_id = ?",
             (json.dumps(token_info), user_id),
         )
+
+
+def delete_user(conn: sqlite3.Connection, user_id: str) -> None:
+    """Permanently delete a user's plays and Spotify login."""
+    with conn:
+        conn.execute("DELETE FROM plays WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM users WHERE user_id = ?", (user_id,))
 
 
 def _to_row(user_id: str, item: dict) -> tuple:
