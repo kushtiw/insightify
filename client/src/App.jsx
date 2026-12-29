@@ -1,67 +1,56 @@
 import { useEffect, useState } from 'react'
 import './App.css'
-import NowPlaying from './components/NowPlaying'
-import StatCards from './components/StatCards'
-import TopTracks from './components/TopTracks'
-import TopArtists from './components/TopArtists'
-import RecentlyPlayed from './components/RecentlyPlayed'
-import Analytics from './components/Analytics'
-
-async function fetchJSON(url) {
-  const r = await fetch(url)
-  if (!r.ok) throw new Error(r.statusText)
-  return r.json()
-}
+import { fetchJSON, LOGGED_OUT_EVENT } from './api'
+import Dashboard from './components/Dashboard'
+import Login from './components/Login'
 
 export default function App() {
+  const [status, setStatus] = useState('loading') // loading | in | out | error
   const [user, setUser] = useState(null)
-  const [recent, setRecent] = useState([])
-  const [analytics, setAnalytics] = useState(null)
-  const [topTracks, setTopTracks] = useState([])
-  const [topArtists, setTopArtists] = useState([])
 
   useEffect(() => {
-    Promise.all([
-      fetchJSON('/api/me'),
-      fetchJSON('/api/recently-played'),
-      fetchJSON('/api/analytics'),
-      fetchJSON('/api/top-tracks?time_range=medium_term'),
-      fetchJSON('/api/top-artists?time_range=medium_term'),
-    ]).then(([u, r, a, t, ar]) => {
-      setUser(u)
-      setRecent(r)
-      setAnalytics(a)
-      setTopTracks(t)
-      setTopArtists(ar)
-    }).catch(console.error)
+    const onLoggedOut = () => { setUser(null); setStatus('out') }
+    window.addEventListener(LOGGED_OUT_EVENT, onLoggedOut)
 
-    const recentTimer = setInterval(async () => {
-      const r = await fetchJSON('/api/recently-played').catch(() => null)
-      if (r) setRecent(r)
-    }, 30000)
+    fetchJSON('/api/me')
+      .then(u => { setUser(u); setStatus('in') })
+      .catch(() => setStatus(s => (s === 'out' ? s : 'error')))
 
-    return () => clearInterval(recentTimer)
+    return () => window.removeEventListener(LOGGED_OUT_EVENT, onLoggedOut)
   }, [])
+
+  async function logOut() {
+    const r = await fetch('/api/auth/logout', { method: 'POST' }).catch(() => null)
+    if (r?.ok) { setUser(null); setStatus('out') }
+  }
+
+  if (status === 'loading') return <p className="page-message">Loading…</p>
+  if (status === 'error') {
+    return (
+      <div className="page-message">
+        <p>Couldn’t reach Insightify. Check that the server is running.</p>
+        <button className="nav-button" onClick={() => window.location.reload()}>Try again</button>
+      </div>
+    )
+  }
+  if (status === 'out') return <Login />
 
   return (
     <>
       <nav>
         <div className="nav-inner">
           <span className="logo">Insightify</span>
-          <div className="user-pill">
-            {user?.images?.[0]?.url && <img src={user.images[0].url} alt="" />}
-            <span>{user?.display_name || '...'}</span>
+          <div className="nav-user">
+            <div className="user-pill">
+              {user.images?.[0]?.url && <img src={user.images[0].url} alt="" />}
+              <span>{user.display_name || user.id}</span>
+            </div>
+            <button className="nav-button" onClick={logOut}>Log out</button>
           </div>
         </div>
       </nav>
-
       <main>
-        <NowPlaying />
-        <StatCards topTracks={topTracks} topArtists={topArtists} recentCount={recent.length} />
-        <TopTracks initial={topTracks} />
-        <TopArtists initial={topArtists} />
-        <Analytics initial={analytics} />
-        <RecentlyPlayed items={recent} />
+        <Dashboard />
       </main>
     </>
   )

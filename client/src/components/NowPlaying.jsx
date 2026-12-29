@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
+import { fetchJSON } from '../api'
 
 export default function NowPlaying() {
   const [data, setData] = useState(null)
 
   async function poll() {
     try {
-      const r = await fetch('/api/now-playing')
-      const json = await r.json()
-      setData(json)
+      setData(await fetchJSON('/api/now-playing'))
     } catch {
       setData(null)
     }

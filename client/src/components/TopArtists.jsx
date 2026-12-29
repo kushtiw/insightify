@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { fetchJSON } from '../api'
 
 const RANGES = [
   { label: '4 Weeks', value: 'short_term' },
@@ -16,8 +17,9 @@ export default function TopArtists({ initial }) {
     setRange(r)
     setLoading(true)
     try {
-      const res = await fetch(`/api/top-artists?time_range=${r}`)
-      setArtists(await res.json())
+      setArtists(await fetchJSON(`/api/top-artists?time_range=${r}`))
+    } catch (err) {
+      console.error(err)
     } finally {
       setLoading(false)
     }

@@ -1,36 +1,43 @@
 # Insightify
 
-Personal Spotify analytics dashboard. Connects to your Spotify account and shows your top tracks, top artists, recently played, and listening pattern charts — all in a minimal black and green UI.
+Spotify analytics dashboard. Log in with your Spotify account to see your top tracks, top artists, recently played, and listening pattern charts — all in a minimal black and green UI.
 
 ![stack](https://img.shields.io/badge/stack-Python%20%7C%20Flask%20%7C%20React%20%7C%20Chart.js-1db954?style=flat-square)
 
 ## What it does
 
+- **Log in with Spotify** — each person signs in with their own account and only sees their own data
 - **Now Playing** — live card that polls every 5 seconds and shows the current track with a progress bar
 - **Top Tracks / Artists** — ranked lists switchable across 4 weeks, 6 months, and all time
 - **Recently Played** — last 50 tracks with relative timestamps
-- **Listening Patterns** — bar charts showing your listening broken down by hour of day, day of week, and most played artists, built from a pandas pipeline on the backend
+- **Listening Patterns** — bar charts showing your listening broken down by hour of day, day of week, and most played artists, for the last 7 days, 30 days, or all logged history
 
 ## Stack
 
 - **Backend** — Python, Flask, Spotipy (Authorization Code flow)
-- **Data** — pandas (aggregates recently played into hourly/daily/artist distributions)
-- **Frontend** — React 18 + Vite, Chart.js via react-chartjs-2
+- **Data** — pandas (aggregates logged plays into hourly/daily/artist distributions)
+- **Storage** — SQLite (`data/plays.db`: logins and play history for each user)
+- **Frontend** — React 19 + Vite, Chart.js via react-chartjs-2
 - **API** — Flask REST endpoints, Vite proxies `/api` requests to Flask in dev
 
 ## Project structure
 
 ```
 insightify/
-├── app.py                  # Flask server, all API routes
+├── app.py                  # Flask server: login and API routes
+├── log_plays.py            # saves recent plays for every user, run it hourly
 ├── src/
-│   ├── auth.py             # Spotify OAuth setup
+│   ├── auth.py             # Spotify login and per-user clients
+│   ├── db.py               # SQLite storage
 │   ├── fetch.py            # Spotify API calls
 │   └── analytics.py        # pandas pipeline (hourly, daily, top artists)
 ├── client/
 │   ├── src/
-│   │   ├── App.jsx         # root component, data fetching
+│   │   ├── App.jsx         # shows the login screen or dashboard
+│   │   ├── api.js          # fetch helper
 │   │   └── components/
+│   │       ├── Login.jsx
+│   │       ├── Dashboard.jsx
 │   │       ├── NowPlaying.jsx
 │   │       ├── StatCards.jsx
 │   │       ├── TopTracks.jsx
@@ -43,7 +50,9 @@ insightify/
 
 ## Getting started
 
-You need a Spotify app. Go to the [Spotify developer dashboard](https://developer.spotify.com/dashboard), create an app, and add `http://127.0.0.1:8888/callback` as a redirect URI. Copy the client ID and secret.
+You need a Spotify app. Go to the [Spotify developer dashboard](https://developer.spotify.com/dashboard), create an app, and add `http://127.0.0.1:5173/api/auth/callback` as a redirect URI. Copy the client ID and secret. The app's owner needs Spotify Premium.
+
+Spotify limits personal apps to the owner plus five other people. Add each person under **User Management** in the dashboard, or their login will be refused.
 
 **1. Set up the Python environment:**
 
@@ -54,12 +63,12 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-**2. Add your credentials to `.env`:**
+**2. Add your credentials:**
 
-```
-SPOTIFY_CLIENT_ID=your_client_id
-SPOTIFY_CLIENT_SECRET=your_client_secret
-SPOTIFY_REDIRECT_URI=http://127.0.0.1:8888/callback
+Copy `.env.example` to `.env` and fill in the client ID and secret. Generate `FLASK_SECRET_KEY` with:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
 **3. Install frontend dependencies:**
@@ -82,7 +91,15 @@ cd client
 npm run dev
 ```
 
-Open **http://localhost:5173** in your browser. The first run will open a Spotify login page — after that the token is cached locally.
+Open **http://127.0.0.1:5173** (not `localhost`, which Spotify doesn't allow) and log in.
+
+**5. Keep the history growing:**
+
+```bash
+python log_plays.py
+```
+
+Spotify only returns the last 50 plays, so run this about once an hour. Opening the dashboard also saves your latest plays.
 
 ## Notes
 
